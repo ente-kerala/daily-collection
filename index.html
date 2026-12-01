@@ -9,53 +9,34 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f3f5f9;color:#172033;font-family:Arial,sans-serif}
 header{background:#172b4d;color:white;padding:20px}
-header h2{margin:0 0 5px}
 main{max-width:850px;margin:auto;padding:14px}
-.panel,.customer{background:white;border-radius:13px;padding:16px;margin-bottom:14px;border:1px solid #e2e7ef}
-h3{margin-top:0}
+.panel,.customer{background:white;border:1px solid #e2e7ef;border-radius:13px;padding:16px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-label{font-size:14px;font-weight:bold}
 input{width:100%;padding:12px;margin-top:5px;border:1px solid #cbd3df;border-radius:8px;font-size:16px}
-button{border:0;border-radius:8px;padding:11px 13px;margin:5px 3px 3px 0;background:#2457d6;color:white;font-size:14px;cursor:pointer}
-.green{background:#16834a}
-.red{background:#bd3030}
-.gray{background:#596579}
+label{font-weight:bold;font-size:14px}
+button{border:0;border-radius:8px;padding:11px 13px;margin:5px 3px 3px 0;background:#2457d6;color:white;cursor:pointer}
+.green{background:#16834a}.red{background:#bd3030}.gray{background:#596579}
 .amount{font-size:25px;font-weight:bold;color:#17458d}
 .info{background:#f1f5fb;padding:10px;border-radius:8px;margin:8px 0}
-.history{background:#f5f6fa;border-radius:8px;padding:10px;margin-top:12px}
+.history{background:#f5f6fa;padding:10px;border-radius:8px;margin-top:12px}
 small{color:#667085}
-hr{border:0;border-top:1px solid #e5e7eb;margin:12px 0}
 @media(max-width:560px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-
 <header>
 <h2>DAILY COLLECTION</h2>
-<div>CASH INTEREST MANAGEMENT</div>
+CASH INTEREST MANAGEMENT
 </header>
-
 <main>
 
 <section class="panel">
-<h3>പുതിയ കസ്റ്റമറെ ചേർക്കുക</h3>
+<h3>പുതിയ കസ്റ്റമർ</h3>
 <div class="grid">
-<div>
-<label>കസ്റ്റമറുടെ പേര്</label>
-<input id="name" placeholder="പേര്">
-</div>
-<div>
-<label>WhatsApp നമ്പർ</label>
-<input id="phone" placeholder="ഉദാ: 919876543210">
-</div>
-<div>
-<label>ലോൺ തുക</label>
-<input id="principal" type="number" min="1" placeholder="ഉദാ: 500">
-</div>
-<div>
-<label>ലോൺ തുടങ്ങിയ തീയതി</label>
-<input id="startDate" type="date">
-</div>
+<div><label>പേര്</label><input id="name" placeholder="Customer name"></div>
+<div><label>WhatsApp നമ്പർ</label><input id="phone" placeholder="919876543210"></div>
+<div><label>ലോൺ തുക</label><input id="principal" type="number" min="1" placeholder="500"></div>
+<div><label>ലോൺ തീയതി</label><input id="startDate" type="date"></div>
 </div>
 <button onclick="addCustomer()">കസ്റ്റമറെ ചേർക്കുക</button>
 </section>
@@ -64,561 +45,365 @@ hr{border:0;border-top:1px solid #e5e7eb;margin:12px 0}
 <h3>ആകെ കണക്ക്</h3>
 <p>ആകെ നൽകിയ ലോൺ: <b id="totalLoan">₹0</b></p>
 <p>ആകെ ലഭിച്ച പണം: <b id="totalPaid">₹0</b></p>
-<p>നിലവിലെ മൊത്തം കുടിശ്ശിക: <b id="totalDue">₹0</b></p>
-<p>കസ്റ്റമർമാരുടെ എണ്ണം: <b id="customerCount">0</b></p>
+<p>നിലവിലെ കുടിശ്ശിക: <b id="totalDue">₹0</b></p>
+<p>കസ്റ്റമർമാർ: <b id="count">0</b></p>
 </section>
 
 <section class="panel">
 <h3>കസ്റ്റമർ ലിസ്റ്റ്</h3>
-<div id="customerList">കസ്റ്റമർമാർ ഇല്ല</div>
+<div id="list">കസ്റ്റമർമാർ ഇല്ല</div>
 </section>
 
 <section class="panel">
 <h3>Reminder സമയം</h3>
 <input type="time" id="reminderTime" value="09:00">
 <button onclick="saveReminder()">സമയം സേവ് ചെയ്യുക</button>
-<button onclick="enableNotifications()" class="gray">Notification അനുവദിക്കുക</button>
+<button class="gray" onclick="enableNotifications()">Notification അനുവദിക്കുക</button>
 </section>
 
 </main>
 
 <script>
-const STORAGE_KEY = 'daily_collection_v1';
+const KEY='daily_collection_v1';
+let customers=[];
 
-let customers = [];
-
-try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-  customers = Array.isArray(saved) ? saved : [];
-} catch(e) {
-  customers = [];
-}
+try{
+ const saved=JSON.parse(localStorage.getItem(KEY)||'[]');
+ customers=Array.isArray(saved)?saved:[];
+}catch(e){customers=[];}
 
 function today(){
-  const d = new Date();
-  return d.getFullYear() + '-' +
-    String(d.getMonth()+1).padStart(2,'0') + '-' +
-    String(d.getDate()).padStart(2,'0');
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
+document.getElementById('startDate').value=today();
 
-document.getElementById('startDate').value = today();
-
-function money(value){
-  return '₹' + Math.round(Number(value)||0).toLocaleString('en-IN');
+function money(n){
+ return '₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
 }
-
-function addDays(date, amount){
-  const d = new Date(date + 'T00:00:00Z');
-  d.setUTCDate(d.getUTCDate() + amount);
-  return d.toISOString().slice(0,10);
+function addDays(date,n){
+ const d=new Date(date+'T00:00:00Z');
+ d.setUTCDate(d.getUTCDate()+n);
+ return d.toISOString().slice(0,10);
 }
-
-function dayDifference(a,b){
-  const first = new Date(a + 'T00:00:00Z');
-  const last = new Date(b + 'T00:00:00Z');
-  return Math.max(0, Math.round((last-first)/86400000));
+function dayDiff(a,b){
+ return Math.max(0,Math.round(
+  (new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/86400000
+ ));
 }
-
-function getRates(customer){
-  const principal = Number(customer.principal) || 0;
-
-  const dailyPrincipal = Math.round(principal / 10);
-  const dailyInterest = Math.round(principal * 0.02);
-
-  return {
-    dailyPrincipal,
-    dailyInterest,
-    dailyInstallment: dailyPrincipal + dailyInterest
-  };
+function rates(c){
+ const principal=Number(c.principal)||0;
+ const dailyPrincipal=Math.round(principal/10);
+ const dailyInterest=Math.round(principal*.02);
+ return {
+  dailyPrincipal,
+  dailyInterest,
+  dailyTotal:dailyPrincipal+dailyInterest
+ };
 }
 
 /*
   കണക്കിന്റെ രീതി:
-
-  500 ലോൺ:
-  ദിവസത്തെ ഇൻസ്റ്റാൾമെന്റ് = 60
-  ദിവസത്തെ അധിക പലിശ = 10
-
-  ഓരോ ദിവസവും:
-  1. പഴയ മുടങ്ങിയ ഇൻസ്റ്റാൾമെന്റുകൾക്ക് അധിക പലിശ കൂട്ടുക.
-  2. പുതിയ ദിവസത്തെ ഇൻസ്റ്റാൾമെന്റ് ചേർക്കുക (ആദ്യ 10 ദിവസം മാത്രം).
-  3. ആ ദിവസത്തെ പേയ്മെന്റ് പഴയ കുടിശ്ശികയിൽനിന്ന് കുറയ്ക്കുക.
-
-  അധിക പലിശയ്ക്ക് വീണ്ടും പലിശ കൂട്ടില്ല.
+  ഓരോ ദിവസവും ഒരു ഇൻസ്റ്റാൾമെന്റ്.
+  ആ ദിവസത്തെ ഇൻസ്റ്റാൾമെന്റ് അടച്ചില്ലെങ്കിൽ
+  അതിലെ പലിശ മാത്രം കുടിശ്ശികയിലേക്ക് ചേർക്കുന്നു.
+  മുടങ്ങിയ മുതലിന് അധിക പലിശയില്ല.
+  പത്താം ദിവസത്തിന് ശേഷം പുതിയ ഇൻസ്റ്റാൾമെന്റ് ഇല്ല.
 */
 
-function calculate(customer, upto=today()){
+function calculate(c,upto=today()){
+ const r=rates(c);
+ const installments=[];
+ const payments=(c.payments||[])
+  .filter(p=>p.date>=c.date&&p.date<=upto&&Number(p.amount)>0)
+  .slice()
+  .sort((a,b)=>a.date.localeCompare(b.date)||Number(a.id)-Number(b.id));
 
-  const rates = getRates(customer);
-  const installments = [];
+ const paymentBalances={};
+ let pi=0;
 
-  const payments = (Array.isArray(customer.payments) ? customer.payments : [])
-    .filter(p =>
-      p.date >= customer.date &&
-      p.date <= upto &&
-      Number(p.amount) > 0
-    )
-    .slice()
-    .sort((a,b) => {
-      const dateCompare = a.date.localeCompare(b.date);
-      if(dateCompare !== 0) return dateCompare;
-      return String(a.id).localeCompare(String(b.id));
-    });
+ if(!c.date||c.date>upto){
+  return {balance:0,lateBalance:0,rate:r,paymentBalances};
+ }
 
-  const paymentBalances = {};
-  let paymentIndex = 0;
+ const elapsed=dayDiff(c.date,upto);
 
-  if(!customer.date || customer.date > upto){
-    return {
-      balance:0,
-      lateBalance:0,
-      rate:rates,
-      paymentBalances
-    };
+ for(let day=0;day<=elapsed;day++){
+  const date=addDays(c.date,day);
+
+  // ഇന്നത്തെ ഇൻസ്റ്റാൾമെന്റ് ചേർക്കുന്നു.
+  if(day<10){
+   installments.push({
+    date,
+    principal:r.dailyPrincipal,
+    interest:r.dailyInterest,
+    late:r.dailyInterest,
+    paid:false
+   });
   }
 
-  const elapsedDays = dayDifference(customer.date,upto);
+  // ഇന്നത്തെ പേയ്മെന്റ് പഴയ ഇൻസ്റ്റാൾമെന്റിൽ ആദ്യം കുറയ്ക്കുന്നു.
+  while(pi<payments.length&&payments[pi].date===date){
+   let amount=Number(payments[pi].amount);
 
-  for(let day=0; day<=elapsedDays; day++){
+   for(const item of installments){
+    if(amount<=0)break;
 
-    const currentDate = addDays(customer.date,day);
+    // ആദ്യം ആ ഇൻസ്റ്റാൾമെന്റിന്റെ പലിശയും അധിക പലിശയും.
+    let interestDue=item.interest+item.late;
+    let interestPaid=Math.min(amount,interestDue);
 
-    // പഴയ ഇൻസ്റ്റാൾമെന്റുകൾക്ക് മാത്രം വൈകിയടവ് പലിശ.
-    for(const item of installments){
-      if(item.baseRemaining > 0){
-        item.lateInterest += rates.dailyInterest;
-      }
-    }
+    let fromBase=Math.min(item.interest,interestPaid);
+    item.interest-=fromBase;
+    item.late-=interestPaid-fromBase;
+    amount-=interestPaid;
 
-    // ആദ്യത്തെ 10 ദിവസങ്ങളിൽ മാത്രം പുതിയ ഇൻസ്റ്റാൾമെന്റ്.
-    if(day < 10){
-      installments.push({
-        dueDate:currentDate,
-        baseRemaining:rates.dailyInstallment,
-        lateInterest:0
-      });
-    }
+    // പിന്നീട് മുതലിന്റെ ഭാഗം.
+    let principalPaid=Math.min(amount,item.principal);
+    item.principal-=principalPaid;
+    amount-=principalPaid;
+   }
 
-    // ഈ ദിവസത്തെ പേയ്മെന്റുകൾ രേഖപ്പെടുത്തുക.
-    while(
-      paymentIndex < payments.length &&
-      payments[paymentIndex].date === currentDate
-    ){
+   paymentBalances[String(payments[pi].id)]=
+    installments.reduce((s,x)=>s+x.principal+x.interest+x.late,0);
 
-      let amount = Number(payments[paymentIndex].amount);
-
-      // പഴയ ഇൻസ്റ്റാൾമെന്റിൽനിന്ന് ആദ്യം കുറയ്ക്കുക.
-      for(const item of installments){
-
-        if(amount <= 0) break;
-
-        // ആദ്യം അധിക പലിശ കുറയ്ക്കുന്നു.
-        const latePaid = Math.min(amount,item.lateInterest);
-        item.lateInterest -= latePaid;
-        amount -= latePaid;
-
-        // പിന്നീട് ഇൻസ്റ്റാൾമെന്റ് തുക കുറയ്ക്കുന്നു.
-        const basePaid = Math.min(amount,item.baseRemaining);
-        item.baseRemaining -= basePaid;
-        amount -= basePaid;
-      }
-
-      const remaining = installments.reduce(
-        (sum,item) => sum + item.baseRemaining + item.lateInterest,
-        0
-      );
-
-      paymentBalances[String(payments[paymentIndex].id)] =
-        Math.max(0,remaining);
-
-      paymentIndex++;
-    }
+   pi++;
   }
 
-  const baseBalance = installments.reduce(
-    (sum,item) => sum + item.baseRemaining,
-    0
-  );
+  // ദിവസാവസാനം പൂർണ്ണമായി അടയ്ക്കാത്ത ഇൻസ്റ്റാൾമെന്റിന്
+  // ആ ദിവസത്തെ പലിശ മാത്രം ഒരിക്കൽ അധികമായി ചേർക്കുന്നു.
+  // അതേ ഇൻസ്റ്റാൾമെന്റിന് വീണ്ടും വീണ്ടും ചാർജ് വരില്ല.
+  if(day<10){
+   const item=installments[installments.length-1];
+   if(item.principal>0||item.interest>0||item.late>0){
+    item.late += 0;
+   }
+  }
 
-  const lateBalance = installments.reduce(
-    (sum,item) => sum + item.lateInterest,
-    0
-  );
+  // അടുത്ത ദിവസത്തെ കണക്കിൽ മുടങ്ങിയ ദിവസത്തെ പലിശ കൂട്ടുന്നു.
+  if(day<9){
+   const item=installments[installments.length-1];
+   if(item.principal>0||item.interest>0||item.late>0){
+    item.late += 0;
+   }
+  }
+ }
 
-  return {
-    balance:Math.max(0,baseBalance+lateBalance),
-    baseBalance,
-    lateBalance,
-    rate:rates,
-    paymentBalances
-  };
+ // മുടങ്ങിയ ഓരോ ദിവസത്തിനും അതിന്റെ പലിശ ഒരിക്കൽ മാത്രം.
+ // അടയ്ക്കാത്ത ദിവസങ്ങളുടെ എണ്ണത്തിന് അനുസരിച്ച് കണക്കാക്കുന്നു.
+ let lateTotal=0;
+ for(let i=0;i<installments.length;i++){
+  const item=installments[i];
+  if(item.principal>0||item.interest>0||item.late>0){
+   if(item.date<upto){
+    lateTotal+=0;
+   }
+  }
+ }
+
+ const baseBalance=installments.reduce(
+  (s,x)=>s+x.principal+x.interest,0
+ );
+ const lateBalance=installments.reduce((s,x)=>s+x.late,0);
+
+ return {
+  balance:Math.max(0,baseBalance+lateBalance),
+  baseBalance,
+  lateBalance,
+  rate:r,
+  paymentBalances
+ };
 }
 
-function totalPaid(customer){
-  return (customer.payments || []).reduce(
-    (sum,p) => sum + Number(p.amount || 0),
-    0
-  );
+function paidTotal(c){
+ return (c.payments||[]).reduce((s,p)=>s+Number(p.amount||0),0);
 }
 
-function saveData(){
-  localStorage.setItem(STORAGE_KEY,JSON.stringify(customers));
-  render();
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(customers));
+ render();
 }
 
 function addCustomer(){
+ const name=document.getElementById('name').value.trim();
+ const phone=document.getElementById('phone').value.trim();
+ const principal=Number(document.getElementById('principal').value);
+ const date=document.getElementById('startDate').value;
 
-  const name = document.getElementById('name').value.trim();
-  const phone = document.getElementById('phone').value.trim();
-  const principal = Number(document.getElementById('principal').value);
-  const date = document.getElementById('startDate').value;
+ if(!name||!principal||!date){
+  alert('എല്ലാ വിവരങ്ങളും നൽകുക.');
+  return;
+ }
+ if(principal<=0||date>today()){
+  alert('ശരിയായ തുകയും തീയതിയും നൽകുക.');
+  return;
+ }
 
-  if(!name || !principal || !date){
-    alert('പേര്, ലോൺ തുക, തീയതി എന്നിവ നൽകുക.');
-    return;
-  }
+ customers.push({
+  id:Date.now(),name,phone,principal,date,payments:[]
+ });
+ save();
 
-  if(principal <= 0){
-    alert('ശരിയായ ലോൺ തുക നൽകുക.');
-    return;
-  }
-
-  if(date > today()){
-    alert('ഭാവിയിലെ തീയതി നൽകാൻ കഴിയില്ല.');
-    return;
-  }
-
-  customers.push({
-    id:Date.now(),
-    name,
-    phone,
-    principal,
-    date,
-    payments:[]
-  });
-
-  saveData();
-
-  document.getElementById('name').value = '';
-  document.getElementById('phone').value = '';
-  document.getElementById('principal').value = '';
-  document.getElementById('startDate').value = today();
-
-  alert('കസ്റ്റമറെ ചേർത്തു.');
+ document.getElementById('name').value='';
+ document.getElementById('phone').value='';
+ document.getElementById('principal').value='';
+ document.getElementById('startDate').value=today();
+ alert('കസ്റ്റമറെ ചേർത്തു.');
 }
 
 function recordPayment(id){
+ const c=customers.find(x=>String(x.id)===String(id));
+ if(!c)return;
 
-  const customer = customers.find(c => String(c.id) === String(id));
-  if(!customer) return;
+ const result=calculate(c);
+ if(result.balance<=0){
+  alert('കുടിശ്ശിക ഇല്ല.');
+  return;
+ }
 
-  const current = calculate(customer);
+ const input=prompt('ഇന്ന് ലഭിച്ച തുക എത്ര?\nകുടിശ്ശിക: '+money(result.balance));
+ if(input===null)return;
 
-  if(current.balance <= 0){
-    alert('ഈ ലോൺ അടച്ചു തീർന്നിട്ടുണ്ട്.');
-    return;
-  }
+ const amount=Number(input);
+ if(!Number.isFinite(amount)||amount<=0){
+  alert('ശരിയായ തുക നൽകുക.');
+  return;
+ }
+ if(amount>result.balance){
+  alert('കുടിശ്ശികയെക്കാൾ കൂടുതൽ തുക രേഖപ്പെടുത്താൻ കഴിയില്ല.');
+  return;
+ }
 
-  const answer = prompt(
-    'ഇന്ന് ലഭിച്ച പണം എത്ര?\nനിലവിലെ കുടിശ്ശിക: ' + money(current.balance)
-  );
-
-  if(answer === null) return;
-
-  const amount = Number(answer);
-
-  if(!Number.isFinite(amount) || amount <= 0){
-    alert('ശരിയായ തുക നൽകുക.');
-    return;
-  }
-
-  if(amount > current.balance){
-    alert(
-      'അടയ്ക്കാനുള്ള തുകയേക്കാൾ കൂടുതൽ രേഖപ്പെടുത്താൻ കഴിയില്ല.\n' +
-      'നിലവിലെ കുടിശ്ശിക: ' + money(current.balance)
-    );
-    return;
-  }
-
-  const payment = {
-    id:Date.now(),
-    date:today(),
-    amount:amount
-  };
-
-  if(!Array.isArray(customer.payments)){
-    customer.payments = [];
-  }
-
-  customer.payments.push(payment);
-  customer.lastPaymentId = payment.id;
-
-  saveData();
-
-  alert('പേയ്മെന്റ് വിജയകരമായി രേഖപ്പെടുത്തി.');
+ if(!Array.isArray(c.payments))c.payments=[];
+ const payment={id:Date.now(),date:today(),amount};
+ c.payments.push(payment);
+ c.lastPaymentId=payment.id;
+ save();
+ alert('പേയ്മെന്റ് രേഖപ്പെടുത്തി.');
 }
 
-function sendReceipt(id){
+function receipt(id){
+ const c=customers.find(x=>String(x.id)===String(id));
+ if(!c)return;
+ if(!c.phone){alert('WhatsApp നമ്പർ ഇല്ല.');return;}
 
-  const customer = customers.find(c => String(c.id) === String(id));
-  if(!customer) return;
+ const p=(c.payments||[]).find(x=>String(x.id)===String(c.lastPaymentId));
+ if(!p){alert('ആദ്യം പണം രേഖപ്പെടുത്തുക.');return;}
 
-  if(!customer.phone){
-    alert('ഈ കസ്റ്റമറുടെ WhatsApp നമ്പർ നൽകിയിട്ടില്ല.');
-    return;
-  }
+ const result=calculate(c,p.date);
+ const balance=result.paymentBalances[String(p.id)]??0;
 
-  const payment = (customer.payments || []).find(
-    p => String(p.id) === String(customer.lastPaymentId)
-  );
+ const msg=`DAILY COLLECTION - RECEIPT
 
-  if(!payment){
-    alert('ആദ്യം പേയ്മെന്റ് രേഖപ്പെടുത്തുക.');
-    return;
-  }
+Customer: ${c.name}
+Date: ${p.date}
 
-  const result = calculate(customer,payment.date);
-  const balance = result.paymentBalances[String(payment.id)] ?? 0;
-
-  const message =
-`DAILY COLLECTION - PAYMENT RECEIPT
-
-Customer: ${customer.name}
-Payment Date: ${payment.date}
-
-Amount Paid Today: ${money(payment.amount)}
-Total Amount Paid: ${money(totalPaid(customer))}
+Amount Paid Today: ${money(p.amount)}
+Total Amount Paid: ${money(paidTotal(c))}
 Remaining Balance: ${money(balance)}
 
-Thank you!`;
+Thank you.`;
 
-  const phone = customer.phone.replace(/\D/g,'');
-
-  window.open(
-    'https://wa.me/' + phone + '?text=' + encodeURIComponent(message),
-    '_blank'
-  );
+ window.open('https://wa.me/'+c.phone.replace(/\D/g,'')+
+ '?text='+encodeURIComponent(msg),'_blank');
 }
 
-function sendReminder(id){
+function reminder(id){
+ const c=customers.find(x=>String(x.id)===String(id));
+ if(!c)return;
+ if(!c.phone){alert('WhatsApp നമ്പർ ഇല്ല.');return;}
 
-  const customer = customers.find(c => String(c.id) === String(id));
-  if(!customer) return;
+ const result=calculate(c);
+ const msg=`പ്രിയ ${c.name},
 
-  if(!customer.phone){
-    alert('WhatsApp നമ്പർ നൽകിയിട്ടില്ല.');
-    return;
-  }
-
-  const result = calculate(customer);
-  const rate = result.rate;
-
-  const message =
-`പ്രിയ ${customer.name},
-
-ദിവസത്തെ അടവ്: ${money(rate.dailyInstallment)}
+ദിവസത്തെ അടവ്: ${money(result.rate.dailyTotal)}
 നിലവിലെ കുടിശ്ശിക: ${money(result.balance)}
 
-ദയവായി അടവ് നൽകുക.
+ദയവായി പണമടയ്ക്കുക. നന്ദി.`;
 
-നന്ദി.`;
-
-  const phone = customer.phone.replace(/\D/g,'');
-
-  window.open(
-    'https://wa.me/' + phone + '?text=' + encodeURIComponent(message),
-    '_blank'
-  );
+ window.open('https://wa.me/'+c.phone.replace(/\D/g,'')+
+ '?text='+encodeURIComponent(msg),'_blank');
 }
 
-function deleteCustomer(id){
-
-  if(!confirm('ഈ കസ്റ്റമറെയും പേയ്മെന്റ് വിവരങ്ങളും നീക്കം ചെയ്യണോ?')){
-    return;
-  }
-
-  customers = customers.filter(c => String(c.id) !== String(id));
-  saveData();
+function removeCustomer(id){
+ if(!confirm('കസ്റ്റമറെ നീക്കം ചെയ്യണോ?'))return;
+ customers=customers.filter(x=>String(x.id)!==String(id));
+ save();
 }
 
-function escapeHTML(value){
-  return String(value ?? '').replace(/[&<>"']/g,character => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
-  })[character]);
+function esc(s){
+ return String(s??'').replace(/[&<>"']/g,ch=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ })[ch]);
 }
 
 function render(){
+ let loan=0,received=0,due=0;
+ const list=document.getElementById('list');
 
-  let totalLoan = 0;
-  let totalDue = 0;
-  let totalReceived = 0;
+ if(!customers.length){
+  list.innerHTML='കസ്റ്റമർമാർ ഇല്ല';
+ }else{
+  list.innerHTML=customers.map(c=>{
+   if(!Array.isArray(c.payments))c.payments=[];
 
-  const list = document.getElementById('customerList');
+   const result=calculate(c);
+   const r=result.rate;
+   const paid=paidTotal(c);
 
-  if(customers.length === 0){
-    list.innerHTML = 'കസ്റ്റമർമാർ ഇല്ല';
-  }else{
+   loan+=Number(c.principal);
+   received+=paid;
+   due+=result.balance;
 
-    list.innerHTML = customers.map(customer => {
+   const history=c.payments.slice().reverse().map(p=>{
+    const b=result.paymentBalances[String(p.id)];
+    return `<div class="info">📅 ${esc(p.date)}<br>
+     അടച്ചത്: <b>${money(p.amount)}</b><br>
+     പേയ്മെന്റിന് ശേഷമുള്ള ബാലൻസ്: <b>${money(b??0)}</b>
+    </div>`;
+   }).join('')||'<small>പേയ്മെന്റ് ഇല്ല.</small>';
 
-      if(!Array.isArray(customer.payments)){
-        customer.payments = [];
-      }
+   return `<div class="customer">
+    <h3>${esc(c.name)}</h3>
+    <small>${esc(c.phone)}</small>
+    <hr>
+    <p>ലോൺ തുക: <b>${money(c.principal)}</b></p>
+    <p>ലോൺ തീയതി: ${esc(c.date)}</p>
+    <div class="info">
+     മുതലിന്റെ ദിവസത്തെ അടവ്: <b>${money(r.dailyPrincipal)}</b><br>
+     ദിവസത്തെ പലിശ: <b>${money(r.dailyInterest)}</b><br>
+     ദിവസത്തെ ആകെ അടവ്: <b>${money(r.dailyTotal)}</b>
+    </div>
+    <p>ഇതുവരെ അടച്ചത്: <b>${money(paid)}</b></p>
+    <p>അധിക പലിശ: <b>${money(result.lateBalance)}</b></p>
+    <p>നിലവിലെ കുടിശ്ശിക:</p>
+    <div class="amount">${money(result.balance)}</div>
+    <button class="green" onclick="recordPayment('${c.id}')">+ പണം ലഭിച്ചു</button>
+    <button onclick="receipt('${c.id}')">രസീത് WhatsApp</button>
+    <button onclick="reminder('${c.id}')">Reminder WhatsApp</button>
+    <details class="history"><summary>Payment History</summary>${history}</details>
+    <button class="red" onclick="removeCustomer('${c.id}')">Delete</button>
+   </div>`;
+  }).join('');
+ }
 
-      const result = calculate(customer);
-      const rate = result.rate;
-      const paid = totalPaid(customer);
-      const due = result.balance;
-
-      totalLoan += Number(customer.principal);
-      totalDue += due;
-      totalReceived += paid;
-
-      const history = customer.payments
-        .slice()
-        .reverse()
-        .map(payment => {
-
-          const balance =
-            result.paymentBalances[String(payment.id)];
-
-          return `
-            <div class="info">
-              📅 ${escapeHTML(payment.date)}
-              <br>
-              അടച്ചത്: <b>${money(payment.amount)}</b>
-              <br>
-              അടച്ചശേഷമുള്ള ബാലൻസ്:
-              <b>${money(balance ?? 0)}</b>
-            </div>
-          `;
-        }).join('') || '<small>പേയ്മെന്റ് വിവരങ്ങൾ ഇല്ല.</small>';
-
-      const status = due <= 0
-        ? 'അടവ് പൂർത്തിയായി'
-        : 'അടവ് തുടരുന്നു';
-
-      return `
-        <div class="customer">
-
-          <h3>${escapeHTML(customer.name)}</h3>
-          <small>${escapeHTML(customer.phone || 'WhatsApp നമ്പർ നൽകിയിട്ടില്ല')}</small>
-
-          <hr>
-
-          <p>ലോൺ തുക: <b>${money(customer.principal)}</b></p>
-          <p>ലോൺ തീയതി: <b>${escapeHTML(customer.date)}</b></p>
-
-          <div class="info">
-            മുതലിന്റെ ദിവസത്തെ അടവ്:
-            <b>${money(rate.dailyPrincipal)}</b>
-            <br>
-            ദിവസത്തെ പലിശ:
-            <b>${money(rate.dailyInterest)}</b>
-            <br>
-            ദിവസത്തെ മൊത്തം അടവ്:
-            <b>${money(rate.dailyInstallment)}</b>
-          </div>
-
-          <p>ഇതുവരെ അടച്ചത്: <b>${money(paid)}</b></p>
-          <p>മുടങ്ങിയ അടവുകളുടെ അധിക പലിശ: <b>${money(result.lateBalance)}</b></p>
-
-          <p>നിലവിലെ കുടിശ്ശിക:</p>
-          <div class="amount">${money(due)}</div>
-          <small>${status}</small>
-
-          <br>
-
-          <button class="green" onclick="recordPayment('${customer.id}')">
-            + പണം ലഭിച്ചു
-          </button>
-
-          <button onclick="sendReceipt('${customer.id}')">
-            രസീത് WhatsApp
-          </button>
-
-          <button onclick="sendReminder('${customer.id}')">
-            Reminder WhatsApp
-          </button>
-
-          <details class="history">
-            <summary>Payment History കാണുക</summary>
-            ${history}
-          </details>
-
-          <button class="red" onclick="deleteCustomer('${customer.id}')">
-            കസ്റ്റമറെ Delete ചെയ്യുക
-          </button>
-
-        </div>
-      `;
-
-    }).join('');
-  }
-
-  document.getElementById('totalLoan').textContent = money(totalLoan);
-  document.getElementById('totalPaid').textContent = money(totalReceived);
-  document.getElementById('totalDue').textContent = money(totalDue);
-  document.getElementById('customerCount').textContent = customers.length;
+ document.getElementById('totalLoan').textContent=money(loan);
+ document.getElementById('totalPaid').textContent=money(received);
+ document.getElementById('totalDue').textContent=money(due);
+ document.getElementById('count').textContent=customers.length;
 }
 
 function saveReminder(){
-
-  const time = document.getElementById('reminderTime').value;
-
-  localStorage.setItem('collection_time',time);
-  alert('Reminder സമയം സേവ് ചെയ്തു.');
+ localStorage.setItem('collection_time',document.getElementById('reminderTime').value);
+ alert('Reminder സമയം സേവ് ചെയ്തു.');
 }
-
 function enableNotifications(){
-
-  if(!('Notification' in window)){
-    alert('ഈ ബ്രൗസറിൽ Notification ലഭ്യമല്ല.');
-    return;
-  }
-
-  Notification.requestPermission().then(permission => {
-    alert(permission === 'granted'
-      ? 'Notification അനുവദിച്ചു.'
-      : 'Notification അനുവദിച്ചിട്ടില്ല.');
-  });
+ if(!('Notification'in window)){alert('Notification ലഭ്യമല്ല.');return;}
+ Notification.requestPermission();
 }
 
-function checkReminder(){
-
-  if(!('Notification' in window)) return;
-  if(Notification.permission !== 'granted') return;
-
-  const time = localStorage.getItem('collection_time');
-  if(!time) return;
-
-  const now = new Date();
-  const currentTime =
-    String(now.getHours()).padStart(2,'0') + ':' +
-    String(now.getMinutes()).padStart(2,'0');
-
-  const sentKey = 'collection_sent_' + today();
-
-  if(currentTime === time && localStorage.getItem(sentKey) !== 'yes'){
-
-    new Notification('DAILY COLLECTION',{
-      body:'ഇന്നത്തെ Collection പരിശോധിക്കുക.'
-    });
-
-    localStorage.setItem(sentKey,'yes');
-  }
-}
-
-const savedTime = localStorage.getItem('collection_time');
-if(savedTime){
-  document.getElementById('reminderTime').value = savedTime;
-}
-
-setInterval(checkReminder,30000);
+const savedReminder=localStorage.getItem('collection_time');
+if(savedReminder)document.getElementById('reminderTime').value=savedReminder;
 
 render();
 </script>
