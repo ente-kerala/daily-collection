@@ -4,82 +4,412 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Daily Collection</title>
+<title>DAILY COLLECTION – CASH INTEREST</title>
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background: #f2f2f2;
-  padding: 20px;
-}
-.container {
-  max-width: 400px;
-  margin: 40px auto;
-  background: white;
-  padding: 22px;
-  border-radius: 12px;
-}
-h2 { text-align: center; }
-input {
-  width: 100%;
-  padding: 13px;
-  font-size: 18px;
-  box-sizing: border-box;
-  margin: 10px 0 20px;
-}
-.result {
-  font-size: 18px;
-  margin: 18px 0;
-}
-.amount {
-  font-weight: bold;
-  color: #087b45;
-}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f1f4f8;margin:0;padding:14px;color:#202938}
+.container{max-width:850px;margin:auto}
+h2{text-align:center;color:#14532d;margin:12px 0 20px}
+.card{background:white;padding:16px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 8px #00000010}
+label{display:block;font-weight:bold;margin:10px 0 5px}
+input{width:100%;padding:12px;border:1px solid #ccd3dc;border-radius:8px;font-size:16px}
+button{border:0;border-radius:8px;padding:11px 14px;font-size:14px;font-weight:bold;cursor:pointer;margin:4px 2px}
+.primary{background:#166534;color:white}
+.whatsapp{background:#16a34a;color:white}
+.secondary{background:#e5e7eb;color:#111827}
+.danger{background:#dc2626;color:white}
+.customer{border:1px solid #e1e5eb;border-radius:10px;padding:14px;margin:12px 0}
+.customer h3{margin:0 0 8px}
+.info{line-height:1.8;font-size:15px}
+.green{color:#15803d;font-weight:bold}
+.red{color:#dc2626;font-weight:bold}
+.actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.small{font-size:13px;color:#64748b}
+hr{border:0;border-top:1px solid #e5e7eb;margin:12px 0}
+.hidden{display:none}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.summary div{background:#f0fdf4;padding:12px;border-radius:8px}
+.summary b{display:block;font-size:19px;margin-top:5px}
+.history-item{padding:9px 0;border-bottom:1px solid #e5e7eb;font-size:14px}
 </style>
 </head>
 <body>
-
 <div class="container">
-  <h2>DAILY COLLECTION</h2>
 
-  <label>കൊടുത്ത തുക</label>
-  <input
-    type="number"
-    id="loan"
-    placeholder="ഉദാ: 500"
-    min="1"
-    oninput="calculate()"
-  >
+<h2>DAILY COLLECTION</h2>
 
-  <div class="result">
-    ദിവസവും വാങ്ങേണ്ടത്:
-    <span class="amount" id="daily">₹0</span>
-  </div>
+<div class="card">
+<h3 id="formTitle">Add Customer</h3>
+<input type="hidden" id="editId">
 
-  <div class="result">
-    10 ദിവസത്തെ മൊത്തം:
-    <span class="amount" id="total">₹0</span>
-  </div>
+<label>Customer Name</label>
+<input id="customerName" placeholder="Customer name">
 
-  <div class="result">
-    പലിശ:
-    <span class="amount" id="interest">₹0</span>
-  </div>
+<label>WhatsApp Number</label>
+<input id="phone" type="tel" placeholder="WhatsApp number with country code">
+
+<label>Loan Amount (₹)</label>
+<input id="principal" type="number" min="1" placeholder="500">
+
+<label>Loan Date</label>
+<input id="loanDate" type="date">
+
+<button class="primary" onclick="saveCustomer()" id="saveBtn">SAVE CUSTOMER</button>
+<button class="secondary hidden" onclick="cancelEdit()" id="cancelBtn">CANCEL</button>
+</div>
+
+<div class="card">
+<h3>Collection Summary</h3>
+<div class="summary">
+<div>Total Loan
+<b id="sumLoan">₹0</b></div>
+<div>Total Collection
+<b id="sumPaid">₹0</b></div>
+<div>Total Balance
+<b id="sumBalance">₹0</b></div>
+<div>Total Customers
+<b id="sumCustomers">0</b></div>
+</div>
+</div>
+
+<div class="card">
+<h3>Daily Reminder</h3>
+<label>Reminder Time</label>
+<input type="time" id="reminderTime" value="09:00">
+<button class="primary" onclick="saveReminder()">SAVE REMINDER TIME</button>
+<button class="secondary" onclick="enableNotifications()">ENABLE NOTIFICATIONS</button>
+<p class="small">Reminder ലഭിക്കാൻ ഈ വെബ്സൈറ്റ് തുറന്നിരിക്കണം.</p>
+</div>
+
+<div class="card">
+<h3>Customer List</h3>
+<div id="customerList"></div>
+</div>
+
 </div>
 
 <script>
-function calculate() {
-  const principal = Number(document.getElementById("loan").value) || 0;
-  const daily = Math.round(principal * 0.12);
-  const total = daily * 10;
-  const interest = total - principal;
+const STORAGE_KEY = "daily_collection_v1";
+const REMINDER_KEY = "collection_time";
 
-  const money = n => "₹" + n.toLocaleString("en-IN");
-
-  document.getElementById("daily").textContent = money(daily);
-  document.getElementById("total").textContent = money(total);
-  document.getElementById("interest").textContent = money(interest);
+let customers = [];
+try {
+  customers = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+  if (!Array.isArray(customers)) customers = [];
+} catch(e) {
+  customers = [];
 }
-</script>
 
+function saveData(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
+}
+
+function money(value){
+  return "₹" + Math.round(Number(value)||0).toLocaleString("en-IN");
+}
+
+function makeId(){
+  return Date.now().toString() + Math.random().toString(16).slice(2);
+}
+
+function dailyAmount(customer){
+  return Math.round(Number(customer.principal) * 0.12);
+}
+
+function targetAmount(customer){
+  return dailyAmount(customer) * 10;
+}
+
+function totalPaid(customer){
+  return (customer.payments || []).reduce((sum,p)=>sum + Number(p.amount||0),0);
+}
+
+function balanceAmount(customer){
+  return Math.max(0, targetAmount(customer) - totalPaid(customer));
+}
+
+function saveCustomer(){
+  const name = document.getElementById("customerName").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const principal = Number(document.getElementById("principal").value);
+  const loanDate = document.getElementById("loanDate").value;
+  const editId = document.getElementById("editId").value;
+
+  if(!name || !phone || !principal || principal <= 0 || !loanDate){
+    alert("എല്ലാ വിവരങ്ങളും നൽകുക.");
+    return;
+  }
+
+  if(editId){
+    const customer = customers.find(c=>String(c.id)===String(editId));
+    if(customer){
+      customer.name = name;
+      customer.phone = phone;
+      customer.principal = principal;
+      customer.loanDate = loanDate;
+    }
+  } else {
+    customers.push({
+      id: makeId(),
+      name,
+      phone,
+      principal,
+      loanDate,
+      payments: []
+    });
+  }
+
+  saveData();
+  clearForm();
+  render();
+}
+
+function clearForm(){
+  document.getElementById("customerName").value="";
+  document.getElementById("phone").value="";
+  document.getElementById("principal").value="";
+  document.getElementById("loanDate").value="";
+  document.getElementById("editId").value="";
+  document.getElementById("formTitle").textContent="Add Customer";
+  document.getElementById("saveBtn").textContent="SAVE CUSTOMER";
+  document.getElementById("cancelBtn").classList.add("hidden");
+}
+
+function cancelEdit(){
+  clearForm();
+}
+
+function editCustomer(id){
+  const c = customers.find(x=>String(x.id)===String(id));
+  if(!c) return;
+
+  document.getElementById("editId").value=c.id;
+  document.getElementById("customerName").value=c.name;
+  document.getElementById("phone").value=c.phone;
+  document.getElementById("principal").value=c.principal;
+  document.getElementById("loanDate").value=c.loanDate || "";
+  document.getElementById("formTitle").textContent="Edit Customer";
+  document.getElementById("saveBtn").textContent="UPDATE CUSTOMER";
+  document.getElementById("cancelBtn").classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function addPayment(id){
+  const c = customers.find(x=>String(x.id)===String(id));
+  if(!c) return;
+
+  const amount = Number(prompt(
+    "ഇന്ന് ലഭിച്ച തുക നൽകുക.\nദിവസത്തെ അടവ്: " + money(dailyAmount(c))
+  ));
+
+  if(!amount || amount <= 0) return;
+
+  if(!Array.isArray(c.payments)) c.payments=[];
+
+  const now = new Date();
+  c.payments.push({
+    id: makeId(),
+    date: now.toISOString(),
+    amount: amount,
+    totalPaid: totalPaid(c) + amount,
+    balanceAfter: Math.max(0,balanceAmount(c)-amount)
+  });
+
+  saveData();
+  render();
+}
+
+function deleteCustomer(id){
+  if(!confirm("ഈ കസ്റ്റമറെയും പേയ്മെന്റ് വിവരങ്ങളും delete ചെയ്യണോ?")) return;
+  customers = customers.filter(c=>String(c.id)!==String(id));
+  saveData();
+  render();
+}
+
+function formatDate(date){
+  if(!date) return "-";
+  return new Date(date).toLocaleString("en-IN");
+}
+
+function whatsappNumber(phone){
+  return String(phone||"").replace(/\D/g,"");
+}
+
+function sendReminder(id){
+  const c = customers.find(x=>String(x.id)===String(id));
+  if(!c) return;
+
+  const msg =
+`നമസ്കാരം ${c.name},
+
+ഇന്നത്തെ അടവ്: ${money(dailyAmount(c))}
+ഇതുവരെ അടച്ചത്: ${money(totalPaid(c))}
+ബാക്കി തുക: ${money(balanceAmount(c))}
+
+നന്ദി.`;
+
+  openWhatsApp(c.phone,msg);
+}
+
+function sendReceipt(id,paymentId){
+  const c = customers.find(x=>String(x.id)===String(id));
+  if(!c) return;
+
+  const p = (c.payments||[]).find(x=>String(x.id)===String(paymentId));
+  if(!p) return;
+
+  const msg =
+`PAYMENT RECEIPT
+
+Customer: ${c.name}
+Payment Date: ${formatDate(p.date)}
+Today's Payment: ${money(p.amount)}
+Total Paid: ${money(totalPaid(c))}
+Remaining Balance: ${money(balanceAmount(c))}
+
+Thank you.`;
+
+  openWhatsApp(c.phone,msg);
+}
+
+function openWhatsApp(phone,message){
+  const number = whatsappNumber(phone);
+  if(!number){
+    alert("ശരിയായ WhatsApp നമ്പർ നൽകുക.");
+    return;
+  }
+  window.open("https://wa.me/" + number + "?text=" + encodeURIComponent(message),"_blank");
+}
+
+function render(){
+  const list = document.getElementById("customerList");
+  list.innerHTML = "";
+
+  let loanTotal=0, paidTotal=0, balanceTotal=0;
+
+  customers.forEach(c=>{
+    if(!Array.isArray(c.payments)) c.payments=[];
+
+    const daily = dailyAmount(c);
+    const target = targetAmount(c);
+    const paid = totalPaid(c);
+    const balance = balanceAmount(c);
+
+    loanTotal += Number(c.principal)||0;
+    paidTotal += paid;
+    balanceTotal += balance;
+
+    const div = document.createElement("div");
+    div.className="customer";
+
+    const title = document.createElement("h3");
+    title.textContent=c.name;
+    div.appendChild(title);
+
+    const info = document.createElement("div");
+    info.className="info";
+    info.innerHTML =
+      "Phone: " + escapeHTML(c.phone) + "<br>" +
+      "Loan Date: " + escapeHTML(c.loanDate||"-") + "<br>" +
+      "Loan Amount: <b>" + money(c.principal) + "</b><br>" +
+      "Daily Collection: <b class='green'>" + money(daily) + "</b><br>" +
+      "10-Day Total: " + money(target) + "<br>" +
+      "Total Paid: <span class='green'>" + money(paid) + "</span><br>" +
+      "Remaining Balance: <span class='red'>" + money(balance) + "</span>";
+    div.appendChild(info);
+
+    const actions = document.createElement("div");
+    actions.className="actions";
+    actions.innerHTML =
+      '<button class="primary" onclick="addPayment(\''+c.id+'\')">ADD PAYMENT</button>' +
+      '<button class="whatsapp" onclick="sendReminder(\''+c.id+'\')">WHATSAPP</button>' +
+      '<button class="secondary" onclick="editCustomer(\''+c.id+'\')">EDIT</button>' +
+      '<button class="danger" onclick="deleteCustomer(\''+c.id+'\')">DELETE</button>';
+    div.appendChild(actions);
+
+    const hr=document.createElement("hr");
+    div.appendChild(hr);
+
+    const historyTitle=document.createElement("b");
+    historyTitle.textContent="Payment History";
+    div.appendChild(historyTitle);
+
+    if(c.payments.length===0){
+      const empty=document.createElement("p");
+      empty.className="small";
+      empty.textContent="No payments yet.";
+      div.appendChild(empty);
+    } else {
+      [...c.payments].reverse().forEach(p=>{
+        const item=document.createElement("div");
+        item.className="history-item";
+
+        const line=document.createElement("div");
+        line.textContent=formatDate(p.date)+" — "+money(p.amount);
+        item.appendChild(line);
+
+        const receipt=document.createElement("button");
+        receipt.className="whatsapp";
+        receipt.textContent="SEND RECEIPT";
+        receipt.onclick=()=>sendReceipt(c.id,p.id);
+        item.appendChild(receipt);
+
+        div.appendChild(item);
+      });
+    }
+
+    list.appendChild(div);
+  });
+
+  document.getElementById("sumLoan").textContent=money(loanTotal);
+  document.getElementById("sumPaid").textContent=money(paidTotal);
+  document.getElementById("sumBalance").textContent=money(balanceTotal);
+  document.getElementById("sumCustomers").textContent=customers.length;
+}
+
+function escapeHTML(value){
+  return String(value??"").replace(/[&<>"']/g, ch=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[ch]);
+}
+
+function saveReminder(){
+  const time=document.getElementById("reminderTime").value;
+  localStorage.setItem(REMINDER_KEY,time);
+  alert("Reminder time saved.");
+}
+
+async function enableNotifications(){
+  if(!("Notification" in window)){
+    alert("ഈ browser notifications support ചെയ്യുന്നില്ല.");
+    return;
+  }
+  const permission=await Notification.requestPermission();
+  alert(permission==="granted" ? "Notifications enabled." : "Notification permission ലഭിച്ചില്ല.");
+}
+
+function checkReminder(){
+  if(!("Notification" in window) || Notification.permission!=="granted") return;
+
+  const time=localStorage.getItem(REMINDER_KEY)||"09:00";
+  const now=new Date();
+  const today=now.toISOString().slice(0,10);
+  const current=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+
+  if(current!==time) return;
+  if(localStorage.getItem("collection_reminder_sent")===today) return;
+
+  localStorage.setItem("collection_reminder_sent",today);
+  new Notification("Daily Collection",{
+    body:"ഇന്നത്തെ collection ഓർമ്മപ്പെടുത്തൽ."
+  });
+}
+
+const savedTime=localStorage.getItem(REMINDER_KEY);
+if(savedTime) document.getElementById("reminderTime").value=savedTime;
+
+render();
+setInterval(checkReminder,30000);
+</script>
 </body>
 </html>
