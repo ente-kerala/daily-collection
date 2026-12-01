@@ -1,0 +1,184 @@
+
+<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DAILY COLLECTION – CASH INTEREST</title>
+<style>
+body{margin:0;background:#f4f6fb;color:#172033;font:15px system-ui,sans-serif}
+header{background:#172b4d;color:white;padding:22px}
+main{max-width:900px;margin:auto;padding:15px}
+.panel{background:white;border:1px solid #e5e9f2;border-radius:14px;padding:15px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input{width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccd3df;border-radius:8px}
+button{padding:11px;border:0;border-radius:8px;background:#2457d6;color:white;cursor:pointer;margin:4px}
+.customer{background:white;border:1px solid #ddd;border-radius:10px;padding:13px;margin:10px 0}
+.amount{font-size:22px;font-weight:bold}
+small{color:#667085}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h2>DAILY COLLECTION</h2>
+CASH INTEREST MANAGEMENT · 2% DAILY
+</header>
+<main>
+<section class="panel">
+<h3>പുതിയ കസ്റ്റമറെ ചേർക്കുക</h3>
+<div class="grid">
+<div><label>പേര്</label><input id="name" placeholder="Customer Name"></div>
+<div><label>WhatsApp നമ്പർ</label><input id="phone" placeholder="919876543210"></div>
+<div><label>ലോൺ തുക</label><input id="principal" type="number"></div>
+<div><label>തീയതി</label><input id="date" type="date"></div>
+</div>
+<button onclick="addCustomer()">കസ്റ്റമറെ ചേർക്കുക</button>
+</section>
+
+<section class="panel">
+<h3>ആകെ വിവരങ്ങൾ</h3>
+<p>ആകെ നൽകിയ തുക: <b id="totalLoan">₹0</b></p>
+<p>നിലവിലെ കുടിശ്ശിക: <b id="totalDue">₹0</b></p>
+<p>കസ്റ്റമർമാർ: <b id="count">0</b></p>
+</section>
+
+<section class="panel">
+<h3>Reminder</h3>
+<input type="time" id="reminderTime" value="09:00">
+<button onclick="enableNotifications()">Notification അനുവദിക്കുക</button>
+<button onclick="saveReminder()">സമയം സേവ് ചെയ്യുക</button>
+<button onclick="testNotification()">Test</button>
+</section>
+
+<section class="panel">
+<h3>കസ്റ്റമർ ലിസ്റ്റ്</h3>
+<div id="list">കസ്റ്റമർമാർ ഇല്ല</div>
+</section>
+</main>
+
+<script>
+const KEY='daily_collection_v1';
+let people=JSON.parse(localStorage.getItem(KEY)||'[]');
+const today=()=>new Date().toLocaleDateString('en-CA');
+document.getElementById('date').value=today();
+
+const money=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+
+function days(a,b){
+return Math.max(0,Math.floor((new Date(b)-new Date(a))/86400000));
+}
+
+function accrued(p){
+let balance=Number(p.principal),last=p.date;
+let payments=[...p.payments].sort((a,b)=>a.date.localeCompare(b.date));
+for(let x of payments){
+balance*=Math.pow(1.02,days(last,x.date));
+balance=Math.max(0,balance-Number(x.amount));
+last=x.date;
+}
+balance*=Math.pow(1.02,days(last,today()));
+return balance;
+}
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(people));
+render();
+}
+
+function addCustomer(){
+let name=document.getElementById('name').value.trim();
+let phone=document.getElementById('phone').value.trim();
+let principal=Number(document.getElementById('principal').value);
+let date=document.getElementById('date').value;
+if(!name||!principal||!date){alert('വിവരങ്ങൾ പൂരിപ്പിക്കുക');return;}
+people.push({id:Date.now(),name,phone,principal,date,payments:[]});
+save();
+document.getElementById('name').value='';
+document.getElementById('phone').value='';
+document.getElementById('principal').value='';
+}
+
+function payment(id){
+let p=people.find(x=>x.id===id);
+let amount=Number(prompt('ലഭിച്ച തുക'));
+if(amount>0){p.payments.push({date:today(),amount});save();}
+}
+
+function reminder(id){
+let p=people.find(x=>x.id===id);
+if(!p.phone){alert('WhatsApp നമ്പർ ചേർക്കുക');return;}
+let msg=`പ്രിയ ${p.name}, ഇന്നത്തെ കണക്കുപ്രകാരം ബാക്കി തുക ${money(accrued(p))}. ദയവായി പണമടയ്ക്കുക.`;
+let phone=p.phone.replace(/\D/g,'');
+window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+function removeCustomer(id){
+if(confirm('കസ്റ്റമറെ നീക്കം ചെയ്യണോ?')){
+people=people.filter(x=>x.id!==id);save();
+}
+}
+
+function render(){
+let totalLoan=0,totalDue=0;
+let list=document.getElementById('list');
+if(!people.length){list.innerHTML='കസ്റ്റമർമാർ ഇല്ല';}
+else{
+list.innerHTML=people.map(p=>{
+let due=accrued(p);
+totalLoan+=p.principal;totalDue+=due;
+return `<div class="customer">
+<h3>${safe(p.name)}</h3>
+<small>${safe(p.phone)}</small>
+<div class="amount">${money(due)}</div>
+<small>ലോൺ തുക: ${money(p.principal)} · 2% ദിവസേന</small>
+<br>
+<button onclick="payment(${p.id})">പണം ലഭിച്ചു</button>
+<button onclick="reminder(${p.id})">WhatsApp അയക്കുക</button>
+<button onclick="removeCustomer(${p.id})">Delete</button>
+</div>`;
+}).join('');
+}
+document.getElementById('totalLoan').textContent=money(totalLoan);
+document.getElementById('totalDue').textContent=money(totalDue);
+document.getElementById('count').textContent=people.length;
+}
+
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function enableNotifications(){
+if(!('Notification' in window)){alert('Notification support ഇല്ല');return;}
+Notification.requestPermission();
+}
+
+function saveReminder(){
+localStorage.setItem('collection_time',document.getElementById('reminderTime').value);
+alert('Reminder സമയം സേവ് ചെയ്തു');
+}
+
+function testNotification(){
+if(Notification.permission==='granted'){
+new Notification('DAILY COLLECTION',{body:'ഇന്നത്തെ Collection പരിശോധിക്കുക'});
+}else enableNotifications();
+}
+
+function checkReminder(){
+if(Notification.permission!=='granted')return;
+let t=localStorage.getItem('collection_time');
+if(!t)return;
+let now=new Date();
+let hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+let key='sent_'+today();
+if(hm===t&&localStorage.getItem(key)!=='yes'){
+new Notification('DAILY COLLECTION',{body:'ഇന്ന് പണം വാങ്ങാനുള്ള കസ്റ്റമർമാരെ പരിശോധിക്കുക'});
+localStorage.setItem(key,'yes');
+}
+}
+
+setInterval(checkReminder,30000);
+render();
+</script>
+</body>
+</html>
